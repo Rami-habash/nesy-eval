@@ -1,0 +1,12 @@
+# Run from report/: latexmk -r support/latexmkrc q2_report.tex
+$aux_dir = 'build';
+$out_dir = '.';
+$emulate_aux = 1;
+$pdf_mode = 1;
+
+# Find the original ACL files and bibliography without editing the style files.
+use Cwd qw(abs_path);
+my $support = abs_path('support');
+for my $variable ('TEXINPUTS', 'BIBINPUTS', 'BSTINPUTS') {
+    $ENV{$variable} = $support . ':' . ($ENV{$variable} // '');
+}

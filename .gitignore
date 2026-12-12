@@ -1,0 +1,13 @@
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.ipynb_checkpoints/
+.DS_Store
+.env
+.env.*
+/NOTES.md
+
+# Generated experiment artifacts and calculated analyses.
+/src/results/
+/report/build/

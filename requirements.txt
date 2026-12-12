@@ -1,0 +1,23 @@
+# Tested with conda Python 3.11.18. The paper wrappers require the legacy OpenAI SDK.
+# Z3 needs pkg_resources, which newer setuptools releases removed.
+setuptools==80.9.0
+openai==0.27.9
+python-dotenv==1.0.1
+backoff==2.2.1
+tqdm==4.66.1
+retrying==1.3.4
+
+# LogicLM symbolic solvers. Prover9 itself must be built/installed separately.
+nltk==3.8.1
+scitools-pyke==1.1.1
+python-constraint==1.4.0
+z3-solver==4.12.2.0
+ply==3.11
+func-timeout==4.3.5
+
+# Analysis notebook; NumPy is pinned below 2 for these pandas/matplotlib versions.
+numpy==1.25.2
+pandas==2.1.0
+matplotlib==3.7.2
+jupyterlab==4.2.5
+ipykernel==6.29.5

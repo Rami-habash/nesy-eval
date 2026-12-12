@@ -1,0 +1,6 @@
+[submodule "Logic-LLM"]
+	path = Logic-LLM
+	url = https://github.com/Rami-habash/Logic-LLM.git
+[submodule "SymbCoT"]
+	path = SymbCoT
+	url = https://github.com/Rami-habash/SymbCoT.git

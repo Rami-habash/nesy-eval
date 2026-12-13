@@ -1,5 +1,7 @@
 # NeSy evaluation
 
+**Latest report:** [Report 2 (PDF)](report/q2_report.pdf) · [LaTeX source](report/q2_report.tex)
+
 Compare direct language-model answers, LogicLM, and SymbCoT on FOLIO and ProofWriter, including accuracy, token usage, and estimated costs.
 
 ## Setup

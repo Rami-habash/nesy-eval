@@ -11,3 +11,6 @@ __pycache__/
 # Generated experiment artifacts and calculated analyses.
 /src/results/
 /report/build/
+
+/report/*.synctex.gz
+/report/q2_report [0-9]*.pdf

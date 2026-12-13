@@ -1,12 +1,14 @@
 \documentclass[11pt]{article}
 
-% Change "review" to "final" to generate the final (sometimes called camera-ready) version.
-% Change to "preprint" to generate a non-anonymous version with page numbers.
-\usepackage{acl}
+% Single-column working paper.
+\usepackage[a4paper,margin=2.5cm]{geometry}
+\usepackage[authoryear,round]{natbib}
+\bibliographystyle{acl_natbib}
 
 % Standard package includes
 \usepackage{times}
 \usepackage{latexsym}
+\usepackage{xcolor}
 \usepackage{hyperref}
 % For proper rendering and hyphenation of words containing Latin characters (including in bib files)
 \usepackage[T1]{fontenc}
@@ -33,13 +35,22 @@
 \usepackage{multirow}
 \usepackage{booktabs}
 \usepackage{array}
+\usepackage[font=small,labelfont=bf]{caption}
+\usepackage{cleveref}
+
+\definecolor{linkblue}{HTML}{1F4E79}
+\hypersetup{colorlinks=true,linkcolor=linkblue,citecolor=linkblue,urlcolor=linkblue}
+\date{}
+
+
+
 % If the title and author information does not fit in the area allocated, uncomment the following
 %
 %\setlength\titlebox{<dim>}
 %
 % and set <dim> to something 5cm or larger.
 
-\title{Report 1: Neuro-Symbolic Reasoning in the Age of Large Reasoning Models: A Path Toward NSRMs.}
+\title{Report 2: Neuro-Symbolic Reasoning in the Age of Large Reasoning Models: A Path Toward NSRMs.}
 
 % Author information can be set in various styles:
 % For several authors from the same institution:
@@ -59,8 +70,9 @@
 
 \author{Rami Al Habash \\
   AIEA Lab @ UCSC\\
+  Advisor: Dr. Leilani Gilpin\\
   \texttt{ralhabas@ucsc.edu}}
-  
+
 
 %\author{
 %  \textbf{First Author\textsuperscript{1}},
@@ -104,154 +116,316 @@
 \maketitle
 \begin{abstract}
 Only within the past few years have neurosymbolic methods been introduced to LLMs. Neurosymbolic AI
-aimed to improve symbolic reasoning and achieve more faithful results in LLMs. However, recently, large reasoning models (LRMs) have grown in popularity to solve this problem in LLMs. Even though LRMs are not as faithful as neurosymbolic pipelines because they lack formal reasoning, they are performing well on popular symbolic datasets such as FOLIO. This report will go over why neurosymbolic methods remain superior to LRMs through evaluating reasoning models and comparing them against a top-tier neurosymbolic method (LTRAG), which outperforms LINC and Logic-LM on FOLIO. This report finds that using LTRAG offers a consistent, cost-efficient, faithful accuracy boost to results compared to reasoning models. For example, using a cheap inference model like GPT-4o mini achieves a faithful 71.98\% accuracy and costs \$0.15. Meanwhile, the newer reasoning model, GPT 5.4 mini, on medium effort using COT achieves a 65.93\% accuracy and costs \$0.81. We also discuss the future of neurosymbolic AI with NSRMs (Neuro-Symbolic Reasoning Models), a path where LRMs can work with neurosymbolic pipelines to achieve faithful and efficient reasoning.
-
+aimed to improve symbolic reasoning and achieve more faithful results in LLMs. However, recently, large reasoning models (LRMs) have grown in popularity to solve this problem in LLMs. Even though LRMs tend to be less faithful than neurosymbolic pipelines because they lack formal reasoning, nevertheless, we test an LRM (GPT-6 Luna) using neural and neurosymbolic methods on symbolic logic datasets such as FOLIO and ProofWriter. Our findings suggest that traditional LogicLM with GPT-6 Luna on medium reasoning performs best on FOLIO with an accuracy of 83.33\%. That is 3.43\% above baseline. Furthermore, on ProofWriter, we find that CoT and SymbCoT perform best with GPT-6 Luna on medium at 94.67\% accuracy. Aside from model performance, this paper discusses how neurosymbolic LLMs can coexist with LRMs. The paper names this phenomenon Neurosymbolic Reasoning Models (NSRMs).
 \end{abstract}
 
 \section{Introduction}
-Large language models are growing more and more powerful by the day. At the rate they are growing at, it is becoming increasingly more difficult to outperform pure neural methods on reasoning benchmarks. However, neurosymbolic methods offer consistency in accuracy through reduced hallucinations compared to pure neural methods. One fundamental reasoning task that LLMs seem to struggle on is logical reasoning. This is why researchers came up with methods to stress test LLMs on reasoning tasks such as ProofWriter, a synthetic benchmark for rule-based reasoning\citep{tafjord_proofwriter_2021}; FOLIO, a first-order logic (FOL) based benchmark \citep{han_folio_2024}; and AR-LSAT, a benchmark sampled from the LSAT exam \citep{zhong_ar-lsat_2021}. These logic datasets are listed in order of difficulty for LLMs. We will be focusing on FOLIO, which involves human-annotated FOL examples. FOLIO provides FOL premises and a conclusion derived from those premises. The conclusion can either be true, false, or uncertain.
+Large language models are growing more and more powerful by the day. At the rate they are growing, it is becoming increasingly more difficult to outperform pure neural methods on reasoning benchmarks. However, neurosymbolic methods offer consistency in accuracy through reduced hallucinations compared to pure neural methods. One fundamental reasoning task that LLMs seem to struggle on is logical reasoning. This is why researchers came up with methods to stress test LLMs on reasoning tasks such as ProofWriter, a synthetic benchmark for rule-based reasoning\citep{tafjord_proofwriter_2021}; FOLIO, a first-order logic (FOL)-based benchmark \citep{han_folio_2024}; and AR-LSAT, a benchmark sampled from the LSAT exam \citep{zhong_ar-lsat_2021}. These logic datasets are listed in order of difficulty for LLMs. FOLIO provides FOL premises and a conclusion derived from those premises. The conclusion can be true, false, or uncertain.
 
-To solve such benchmarks, neural researchers resorted to improving neural methods. Neural methods, such as CoT prompting, improved the capability of LLMs for solving logic and symbolic reasoning tasks \cite{wei_chain--thought_2023}. This eventually led to the development of large reasoning models (LRMs). LRMs are trained to master CoT through RL feedback loops and are trained on reasoning data. Furthermore, "think" extensively on inference time \citep{xu_towards_nodate}, which is adjusted by "reasoning effort." While these neural techniques prove to be effective at improving results, their weakness revolves around the faithfulness of their reasoning because there is no evidence citing that they actually think about inference or how they reason over their output. \citep{wei_chain--thought_2023}.
+To solve such benchmarks, neural researchers resorted to improving neural methods. Neural methods, such as CoT prompting, improved the capability of LLMs for solving logic and symbolic reasoning tasks \cite{wei_chain--thought_2023}. This eventually led to the development of large reasoning models (LRMs). LRMs are trained to master CoT through RL feedback loops and are trained on reasoning data. Furthermore, they "think" extensively at inference time \citep{xu_towards_nodate}, which is adjusted by "reasoning effort." While these neural techniques prove to be effective at improving results, their weakness revolves around the faithfulness of their reasoning because there is no evidence citing that they actually think about inference or how they reason over their output \citep{wei_chain--thought_2023}.
 
-Other researchers with papers such as Logic-LM \citep{pan_logic-lm_2023} aimed to use neurosymbolic methods to solve logical reasoning problems, which also solves faithfulness in reasoning problems in neural reasoning by using sound theorem provers such as Prover9 or Z3 to produce fortified reasoning with a robust inference trace and only relying on the LLM for translating to the solvers, aka semantic parsing. Logic-LM uses self-refinement to produce accurate semantic parsing. Other papers like LINC \citep{olausson_linc_2023} use k-maj voting by having a theorem prover solve k LLM FOL semantic parses and picking the majority solution. LINC managed to achieve outstanding results on ProofWriter and dominated that benchmark. However, it struggled on FOLIO against neural methods. More recently, LTRAG \citep{hu_ltrag_2025} uses more advanced self-refinement than Logic-LM through agentic RAG pipelines to accurately semantically parse FOLIO and AR-LSAT examples, producing better results than LINC and Logic-LM. Also, advanced concepts that emerged from these papers are using CoT for semantic parsing, which in turn gets the best of both worlds.
+Other researchers with papers such as Logic-LM \citep{pan_logic-lm_2023} aimed to use neurosymbolic methods to solve logical reasoning problems, which also solves faithfulness in reasoning problems in neural reasoning by using sound theorem provers such as Prover9 or Z3 to produce fortified reasoning with a robust inference trace and only relying on the LLM for translating to the solvers, aka semantic parsing. Logic-LM uses self-refinement to produce accurate semantic parsing. However, it does not report self-refinement with the main results. Other papers like LINC \citep{olausson_linc_2023} use k-maj voting by having a theorem prover solve k LLM FOL semantic parses and picking the majority solution. LINC managed to achieve outstanding results on ProofWriter and dominated that benchmark. However, it struggled on FOLIO against neural methods. More recently, LTRAG \citep{hu_ltrag_2025} uses more advanced self-refinement than Logic-LM through agentic RAG pipelines to accurately semantically parse FOLIO and AR-LSAT examples, producing better results than LINC and Logic-LM. Also, advanced concepts that emerged from these papers are using CoT for semantic parsing, which in turn gets the best of both worlds. More specifically, SymbCoT \citep{xu_faithful_2024}
+creates a 4-step neural process that prompts the LLM to think symbolically and follow FOL rules.
 
-This report compares LTRAG to neural methods, such as reasoning models, and CoT on the FOLIO benchmark to analyze the accuracy and efficiency of these approaches on FOLIO. Furthermore, we evaluate the faithfulness of their accuracy based on its consistency and output choices. For example, a method is more faithful if it achieves improved accuracy more consistently and evaluates to true, false, or uncertain on the FOLIO conclusion more confidently. Efficiency is evaluated through cost-effectiveness. However, in the future, we will discuss more measurements, such as environmental factors. This report also dives into future directions in the field and how LRMs can work with neurosymbolic AI to create a potential NSRM (Neuro-Symbolic Reasoning Model). 
+This report compares a baseline, CoT, Logic-LM, and SymbCoT on FOLIO and ProofWriter datasets on GPT-6 Luna across none and medium reasoning efforts. The goal here is to analyze the relationship between symbolic methods and neural methods. Furthermore, we analyze how reasoning effort can affect the results. This is a composite study analysis. Furthermore, we discuss a path to NSRMs or Neuro-Symbolic Reasoning Models.
 
 \section{Related Work}
-A similar study has been performed by McGinness and Baumgartner \citep{mcginness_large_2025}. They evaluate newer reasoning models and compare them to inference models + a semantic solver (Z3) to solve a reasoning benchmark, ProntoQA, which was also tested in Logic-LM. They find that the smaller inference model (Gemma 3 12B) + Z3 achieves a similar accuracy to DeepSeek R1 at a fraction of the cost. This study is extremely insightful and helped prove one of my initial hypotheses. 
+A similar study has been performed by McGinness and Baumgartner \citep{mcginness_large_2025}. They evaluate newer reasoning models and compare them to inference models + a semantic solver (Z3) to solve a reasoning benchmark, ProntoQA, which was also tested in Logic-LM. They find that the smaller inference model (Gemma 3 12B) + Z3 achieves similar accuracy to DeepSeek R1 at a fraction of the cost. This study is extremely insightful and helped prove one of my initial hypotheses.
 
-My initial hypothesis was that neurosymbolic methods would outperform reasoning models on reasoning tasks. However, one drawback of their findings is that they only test this on ProntoQA, a dataset that Logic-LM is clearly good at. I aim not to put their research down but to expand on it by testing more datasets, more neurosymbolic methods, and newer reasoning models and quantifying reasoning at inference time to reasoning effort levels, which OpenAI makes possible. However, at the time of writing this report, I am only doing my experiment on FOLIO with a variety of models. 
+My initial hypothesis was that neurosymbolic methods would outperform reasoning models on reasoning tasks. However, one drawback of their findings is that they only test this on ProntoQA, a dataset that Logic-LM is clearly good at. I aim not to put their research down but to expand on it by testing more datasets, more neurosymbolic methods, and newer reasoning models and quantifying reasoning at inference time to reasoning effort levels, which OpenAI makes possible.
 
-I agree with their reasoning behind neurosymbolic methods being more effective. However, I aim to find out to what extent. Especially now that agentic AI is approaching, neurosymbolic methods are more generalizable than ever, and tool calling a theorem prover is something modern LLMs are capable of. 
-\section{Framework}
-For this experiment, we used LTRAG's \citep{hu_ltrag_2025} pipeline and their definition of "standard" and "CoT" to test various models. The LTRAG pipeline relies on using a "train" FOLIO dataset for RAG to help the LLM produce semantically accurate FOL. It also uses COT. If the parsing fails, then the LLM retries this time with RAG from a "fixer" knowledge base to retry parsing.
+I agree with their reasoning behind neurosymbolic methods being more effective. However, I aim to find out to what extent. Especially now that agentic AI is here, neurosymbolic methods are more generalizable than ever, and tool calling a theorem prover is something modern LLMs are capable of.
+\section{Methodology}
+\subsection{Evaluation}
+We are evaluating all possible methods and combinations that come from GPT-6 Luna on none and medium reasoning efforts and LogicLM and SymbCoT. LogicLM provides the Direct, CoT, and LogicLM methods. SymbCoT offers the SymbCoT + verification methods.
 
-Through LTRAG's codebase, I found "standard" to follow more of a CoT-style prompt. Specifically because of the prompt: "You need to emphasize which premises were used to obtain your results." LTRAG defines CoT as a two-shot example of a COT-style response fed to the LLM to see how it is supposed to translate the knowledge base accurately.
+\subsection{LLM Calls}
+We also wanted to track not only a confusion matrix for True, False, and Unknown predictions but also the cost and tokens used for each LLM call. This would help clear up questions on the cost-efficiency of these methods. The breakdown of calls per sample is as follows: 1 for Direct, 2 for LogicLM (one CoT and one normal), and 4 for SymbCoT. These costs are not cheap, and we will need to accumulate them.
 
-For Standard and CoT there is a parser LLM that simply pulls the answer from the LLM's response. However, for LTRAG, the parser pulls the premises and conclusion and sends them to Z3.
+\subsection{Modifications}
+We needed to modify LogicLM's codebase and SymbCoT's in a fair and unbiased way. We made two modifications: One is to help tally up the tokens used per call. The other is a prompt that helps improve formatting to support parsing with a newer model (GPT-6 Luna). These modifications are modest and still retain the authors' original pipeline and intent. In \cref{fig:1,fig:2}, you can see clearly the effect of the parsing modifications made.
 
-Because LTRAG requires the parser to retrieve a solid response through Z3, we decided to include the parse in the cost of LTRAG's run. This is why LTRAG tends to be more expensive than its counterparts. However, even then, using it with efficient models can be cheaper than using reasoning models. 
 
-For cost analysis, we consider input, output, and reasoning tokens for each model used. The cost per million token is derived from OpenAI's \href{https://developers.openai.com/api/docs/models/compare}{website}. Because OpenAI offers this transparency, we decided to use OpenAI's models for this report. 
+\par
 
-Our model selection revolves around aiming to understand how inference models and reasoning models perform on COT, standard, and LTRAG on FOLIO. The primary model used to compare our results to LTRAG's is GPT-3.5 Turbo. Furthermore, we decided to add on two more newer inference models: GPT 4.1 mini and GPT 4o mini. As for reasoning models, we add GPT 5.4 nano and GPT 5.4 mini. We specifically chose those models because they are the newest OpenAI reasoning models that are small and allow us to control and measure their reasoning effort at inference time, defined by none, low, medium, high, and Xhigh. However, because of expenses, we decide to limit the amount of reasoning efforts we test.
+\noindent\begin{minipage}{\linewidth}
+\noindent\textbf{LogicLM before and after}\par
 
+% LogicLM before: analysis_20261211_165126_259709_PST.json
+
+% LogicLM after: analysis_20261211_165608_418225_PST.json
+
+\centering
+\includegraphics[width=\textwidth]{assets/logiclm_before_after.pdf}
+\captionof{figure}{\textbf{GPT-6 Luna} accuracy and CoT fallback rate before and after the LogicLM prompt-format fix (25 matched examples per dataset and effort).}
+\label{fig:1}
+\end{minipage}\par
+
+\noindent\begin{minipage}{\linewidth}
+\noindent\textbf{SymbCoT before and after}\par
+
+% Before: analysis_20261211_200439_571521_PST.json
+% After: analysis_20261211_205447_039119_PST.json
+\centering
+\includegraphics[width=\textwidth]{assets/symbcot_before_after.pdf}
+\captionof{figure}{\textbf{GPT-6 Luna} accuracy and unanswered predictions before and after the SymbCoT prompt-format fix (204 matched \textbf{FOLIO} examples and 600 matched \textbf{ProofWriter} examples per effort).}
+\label{fig:2}
+\end{minipage}\par
+
+The parsing modification is a simple prompt that directs GPT-6 Luna to tighten up its response format. The original published paper did not see this many errors when they published. Therefore, we attribute these parsing errors to the only varying factor: a newer model. We found that resolving the parsing issue was critical to maintain these papers' integrity. As you can see after the prompt, any parsing mishaps drastically improved.
 \section{Results}
 
-For our results we test our framework and output the results in our tables on the following pages. As for our graph, we test our initial hypothesis on a modified LINC to see if we can attain something similar to the researchers in our related works section. 
+% Data source: analysis_20261211_205648_306127_PST_combined.json
 
-\begin{figure*}[t]
-  \includegraphics[width=\linewidth]{assets/results.png}
-  \caption{Accuracy comparison of Baseline vs myLINC on ProofWriter (70 samples) and FOLIO (70 samples) across GPT-4.1-mini and GPT-5.4-nano.}
-  \label{fig:results}
-\end{figure*}
+% Direct, CoT, LogicLM: analysis_20261211_200439_571521_PST.json
 
-\begin{table*}
-\centering
-\small  % ACL tables often use \small to fit more data
-\begin{tabular}{l|ccc|ccc}
-\toprule
-\multirow{2}{*}{\textbf{Model}}
-  & \multicolumn{3}{c|}{\textbf{FOLIO (Accuracy \%)}}
-  & \multicolumn{3}{c}{\textbf{Cost (\$)}} \\
-\cmidrule(lr){2-4} \cmidrule(lr){5-7}
-  & LTRAG & Standard & CoT
-  & LTRAG & Standard & CoT  \\
-\midrule
-GPT-4o-mini   & \textbf{71.98} & 69.23 & 67.03 & 0.15 & \textbf{0.07} & 0.12 \\
-GPT-4.1-mini  & 76.92 & \textbf{81.87} & \textbf{81.87} & 0.38 & \textbf{0.32} & 0.35 \\
-GPT-3.5-turbo & \textbf{69.78} & 54.40 & 62.09 & 0.53 & \textbf{0.12} & 0.31 \\
-\bottomrule
-\end{tabular}
-\caption{Non-reasoning baselines on FOLIO (all 182 samples). Accuracy (\%) and cost (\$) per pipeline. Bold marks the highest accuracy and the lowest cost per row.}
-\label{tab:results}
-\end{table*}
+% SymbCoT and verified SymbCoT: analysis_20261211_205447_039119_PST.json
 
-\begin{table*}
+
+\subsection{Classification metrics}
+
+In this section, we calculate the results from our confusion matrix. This section represents data specific to the 3 classes: True, False, and Unknown. \Cref{tab:1,tab:2} display our main results for FOLIO and ProofWriter, respectively. Please keep in mind that FOLIO is considered a more challenging dataset, which is what makes these results increasingly more interesting. Specifically, SymbCoT \citep{xu_faithful_2024} managed to outperform LogicLM on ProofWriter, which is one of the core arguments of their paper. Furthermore, LINC \citep{olausson_linc_2023} is one of the leading papers in ProofWriter, outperforming many and achieving extremely high accuracy scores on ProofWriter long before strong reasoning models. Therefore, when reviewing the data, please keep in mind that ProofWriter tends to be easier since it is generated while FOLIO is handcrafted. Nevertheless, I thought it would be interesting to see how it performs with LogicLM with the new models.
+
+\par
+
+\noindent\begin{minipage}{\linewidth}
 \centering
 \small
-\begin{tabular}{l|ccc|ccc}
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{llrrrrrr}
 \toprule
-\multirow{2}{*}{\textbf{Effort}}
-  & \multicolumn{3}{c|}{\textbf{FOLIO (Accuracy \%)}}
-  & \multicolumn{3}{c}{\textbf{Cost (\$)}} \\
-\cmidrule(lr){2-4} \cmidrule(lr){5-7}
-  & LTRAG & Standard & CoT
-  & LTRAG & Standard & CoT \\
+Effort & Method & Acc. & Prec. & Recall & F1 & Unans. & Missing \\
 \midrule
-None   & \textbf{75.27} & 59.89 & 73.08 & 0.26 & \textbf{0.15} & 0.17 \\
-Low    & 75.27 & \textbf{78.02} & 74.18 & 0.35 & \textbf{0.19} & 0.20 \\
-Medium & 81.32 & \textbf{81.87} & 79.12 & 0.48 & \textbf{0.27} & 0.27 \\
-High   & 79.67 & \textbf{81.87} & 80.22 & 0.59 & 0.32 & \textbf{0.31} \\
+none & Direct & 66.18 & 73.42 & 65.60 & 65.47 & 0 & 0 \\
+none & CoT & 64.22 & 76.01 & 63.97 & 64.24 & 0 & 0 \\
+none & LogicLM & \textbf{77.45} & \textbf{81.63} & \textbf{77.43} & \textbf{77.61} & 0 & 0 \\
+none & SymbCoT & 59.80 & 77.79 & 59.31 & 58.01 & 0 & 0 \\
+none & SymbCoT + verification & 62.75 & 79.01 & 62.15 & 61.26 & 0 & 0 \\
+\midrule
+medium & Direct & 79.90 & 83.34 & 79.73 & 80.13 & 0 & 0 \\
+medium & CoT & 81.37 & 83.30 & 81.34 & 81.61 & 0 & 0 \\
+medium & LogicLM & \textbf{83.33} & \textbf{87.06} & \textbf{83.25} & \textbf{83.57} & 0 & 0 \\
+medium & SymbCoT & 77.45 & 83.07 & 77.25 & 77.70 & 0 & 0 \\
+medium & SymbCoT + verification & 77.94 & 83.87 & 77.72 & 78.26 & 0 & 0 \\
 \bottomrule
 \end{tabular}
-\caption{GPT-5.4-nano on FOLIO (all 182 samples) across reasoning-effort levels. Accuracy (\%) and cost (\$) per pipeline. Bold marks the highest accuracy and the lowest cost per row.}
-\label{tab:nano_effort}
-\end{table*}
-\begin{table*}
+\captionof{table}{\textbf{FOLIO}: \textbf{GPT-6 Luna} classification results (204 examples per effort). Scores are percentages; precision, recall, and F1 are macro-averaged. Bold marks the best score within each effort group, including ties.}
+\label{tab:1}
+\end{minipage}\par
+
+\noindent\begin{minipage}{\linewidth}
 \centering
 \small
-\begin{tabular}{l|ccc|ccc}
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{llrrrrrr}
 \toprule
-\multirow{2}{*}{\textbf{Effort}}
-  & \multicolumn{3}{c|}{\textbf{FOLIO (Accuracy \%)}}
-  & \multicolumn{3}{c}{\textbf{Cost (\$)}} \\
-\cmidrule(lr){2-4} \cmidrule(lr){5-7}
-  & LTRAG & Standard & CoT
-  & LTRAG & Standard & CoT \\
+Effort & Method & Acc. & Prec. & Recall & F1 & Unans. & Missing \\
 \midrule
-None   & \textbf{72.53} & 64.84 & 60.44 & 0.85 & \textbf{0.38} & 0.52 \\
-Low    & \textbf{75.82} & 67.03 & 64.29 & 0.97 & \textbf{0.48} & 0.58 \\
-Medium & \textbf{75.82} & \textbf{75.82} & 65.93 & 1.82 & \textbf{0.73} & 0.81 \\
+none & Direct & 68.83 & 82.44 & 68.83 & 69.11 & 0 & 0 \\
+none & CoT & 73.33 & 84.41 & 73.33 & 73.86 & 0 & 0 \\
+none & LogicLM & 79.83 & \textbf{87.44} & 79.83 & 80.38 & 0 & 0 \\
+none & SymbCoT & \textbf{85.33} & 86.69 & \textbf{85.33} & \textbf{85.58} & 0 & 0 \\
+none & SymbCoT + verification & 84.67 & 86.16 & 84.67 & 84.91 & 0 & 0 \\
+\midrule
+medium & Direct & 91.67 & 93.12 & 91.67 & 91.84 & 0 & 0 \\
+medium & CoT & \textbf{94.67} & \textbf{95.33} & \textbf{94.67} & \textbf{94.75} & 0 & 0 \\
+medium & LogicLM & 79.50 & 87.31 & 79.50 & 80.05 & 0 & 0 \\
+medium & SymbCoT & \textbf{94.67} & 94.71 & \textbf{94.67} & 94.62 & 0 & 0 \\
+medium & SymbCoT + verification & 94.50 & 94.83 & 94.50 & 94.41 & 0 & 0 \\
 \bottomrule
 \end{tabular}
-\caption{GPT-5.4-mini on FOLIO (all 182 samples) across reasoning-effort levels. Accuracy (\%) and cost (\$) per pipeline. Bold marks the highest accuracy and the lowest cost per row.}
-\label{tab:mini_effort}
-\end{table*}
+\captionof{table}{\textbf{ProofWriter}: \textbf{GPT-6 Luna} classification results (600 examples per effort). Scores are percentages; precision, recall, and F1 are macro-averaged. Bold marks the best score within each effort group, including ties.}
+\label{tab:2}
+\end{minipage}\par
+
+\Cref{tab:1,tab:2} demonstrate some interesting things. The important thing to highlight here is that LogicLM's performance on FOLIO is impressive. LogicLM managed to perform best on FOLIO overall. In terms of ProofWriter, we can see with a none reasoning effort, we can benefit well from our symbolic methods. However, once we up the reasoning effort, a simple CoT outperforms overall. This is an interesting observation. It seems as though simpler logical reasoning tasks like ProofWriter are less of a problem for a reasoning model. What is also interesting is that CoT still outperforms baseline. Even though it is a reasoning model that performs what is practically internal CoT, it seems as though another layer of CoT during inference after the model's own inference reasoning offers a consistent accuracy boost.
+
+
+\subsection{Unknown and True/False predictions}
+
+This section dives into class-specific metrics. This more so will describe the confidence of the produced output. This might be useful in certain fields where certainty is heavily penalized. For example, accidentally predicting that something is True or False when you are uncertain whether there is enough information to determine so can be costly, especially in fields such as law where being confident is necessary to avoid overclaiming statements. \Cref{tab:3,tab:4} help tell this story better and display the true benefit of Neurosymbolic methods.
+
+\par
+
+\noindent\begin{minipage}{\linewidth}
+\centering
+\small
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{llrrrr}
+\toprule
+Effort & Method & Unknown prec. & Unknown recall & T/F acc. & T/F rate \\
+\midrule
+none & Direct & 52.99 & 89.86 & 83.91 & 42.65 \\
+none & CoT & 49.22 & 91.30 & 89.47 & 37.25 \\
+none & LogicLM & \textbf{64.36} & 94.20 & 90.29 & 50.49 \\
+none & SymbCoT & 46.90 & \textbf{98.55} & 91.53 & 28.92 \\
+none & SymbCoT + verification & 48.92 & \textbf{98.55} & \textbf{92.31} & 31.86 \\
+\midrule
+medium & Direct & 66.67 & 92.75 & 91.67 & 52.94 \\
+medium & CoT & \textbf{70.45} & 89.86 & 89.66 & 56.86 \\
+medium & LogicLM & 70.10 & \textbf{98.55} & \textbf{95.33} & 52.45 \\
+medium & SymbCoT & 62.86 & 95.65 & 92.93 & 48.53 \\
+medium & SymbCoT + verification & 62.86 & 95.65 & 93.94 & 48.53 \\
+\bottomrule
+\end{tabular}
+\captionof{table}{\textbf{FOLIO}: \textbf{GPT-6 Luna} answer behavior (204 examples per effort). Values are percentages. T/F accuracy measures correctness among True/False predictions; T/F rate is their share of all predictions. Bold marks the highest precision, recall, and accuracy within each effort group, including ties.}
+
+
+\label{tab:3}
+\end{minipage}\par
+
+\noindent\begin{minipage}{\linewidth}
+\centering
+\small
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{llrrrr}
+\toprule
+Effort & Method & Unknown prec. & Unknown recall & T/F acc. & T/F rate \\
+\midrule
+none & Direct & 51.85 & 98.00 & 97.75 & 37.00 \\
+none & CoT & 55.65 & 98.50 & 98.78 & 41.00 \\
+none & LogicLM & 62.31 & \textbf{100.00} & \textbf{100.00} & 46.50 \\
+none & SymbCoT & \textbf{73.33} & 88.00 & 93.33 & 60.00 \\
+none & SymbCoT + verification & 72.31 & 87.50 & 93.02 & 59.67 \\
+\midrule
+medium & Direct & 80.49 & 99.00 & 99.44 & 59.00 \\
+medium & CoT & 86.52 & 99.50 & 99.73 & 61.67 \\
+medium & LogicLM & 61.92 & \textbf{100.00} & \textbf{100.00} & 46.17 \\
+medium & SymbCoT & 95.68 & 88.50 & 94.22 & 69.17 \\
+medium & SymbCoT + verification & \textbf{98.84} & 85.00 & 92.76 & 71.33 \\
+\bottomrule
+\end{tabular}
+\captionof{table}{\textbf{ProofWriter}: \textbf{GPT-6 Luna} answer behavior (600 examples per effort). Values are percentages. T/F accuracy measures correctness among True/False predictions; T/F rate is their share of all predictions. Bold marks the highest precision, recall, and accuracy within each effort group, including ties.}
+
+\label{tab:4}
+\end{minipage}\par
+
+\Cref{tab:3,tab:4} tell us an extremely interesting story, especially when it comes to LogicLM. LogicLM was able to recall all unknown samples. Furthermore, it accurately predicted whether all samples were True/False on ProofWriter. This tells us that the robustness of this method is extremely high and that it sets the answer to unknown when it truly does not know or think it doesn't have enough information to answer. This method is extremely valuable when reducing hallucinations is necessary and misclassification of True/False is heavily penalized. Another interesting observation we can see here is that Direct and CoT also perform well on this. In fact, they do better than SymbCoT on ProofWriter. However, SymbCoT does best on FOLIO. This is interesting. Knowing that higher reasoning performs better on ProofWriter makes me wonder if this model is attempting to mimic Neurosymbolic reasoning in a sense where it understands the possible weight of misclassifying a True/False example. Nevertheless, with neurosymbolic methods leading this area we can conclude they are more robust in this area.
+
+
+\noindent\begin{minipage}{\linewidth}
+\centering
+\small
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{llrrrr}
+\toprule
+Dataset & Effort & Samples & Solver failures & Fallbacks & Fallback rate \\
+\midrule
+FOLIO & none & 204 & 43 & 43 & 21.08 \\
+FOLIO & medium & 204 & 39 & 39 & 19.12 \\
+ProofWriter & none & 600 & 1 & 1 & 0.17 \\
+ProofWriter & medium & 600 & 0 & 0 & 0.00 \\
+\bottomrule
+\end{tabular}
+
+\captionof{table}{LogicLM parsing/execution failures and CoT fallbacks. Fallback rate is the percentage of examples requiring fallback.}
+\label{tab:5}
+\end{minipage}\par
+
+\Cref{tab:5} reminds us that there are still failures within LogicLM and it defaults to CoT as its fallback. This could be attributed to them having similar unknown recall and definite accuracy. Furthermore, this could mean that their accuracy is connected to some extent. I have a few ideas on how to resolve these solver failures. I am digging into papers related to FOLIO as a dataset and I am coming up with ideas to interpret the NL premises provided to the symbolic method differently.
+
+\noindent\begin{minipage}{\linewidth}
+\centering
+\includegraphics[width=\textwidth]{assets/current_method_comparison.pdf}
+\captionof{figure}{\textbf{GPT-6 Luna} method comparison from the same combined results as the classification tables. Each dataset and effort is a separate group; scores are not pooled. The four panels reproduce the metrics plotted in summary.ipynb.}
+\label{fig:3}
+\end{minipage}\par
+\Cref{fig:3} shows us a clear depiction of some of the main results. Overall, all these methods perform well in their own unique way. The combination of a medium effort reasoning model and LogicLM delivering the highest accuracy on FOLIO displays something truly unique. A relationship between using reasoning models for symbolic translation needs to be studied further and there are many avenues that I think could be interesting to explore.
+\subsection{Token usage and estimated costs}
+
+\textit{Text to be added.}
+
+\par
+
+\noindent\begin{minipage}{\linewidth}
+\centering
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{llrrrrrrr}
+\toprule
+Effort & Method & Input & Cache read & Cache write & Output & Reasoning & USD & USD/sample \\
+\midrule
+none & Direct & 98,148 & 0 & 0 & 11,234 & 0 & \textbf{0.015432} & \textbf{0.000076} \\
+none & CoT & 137,316 & 0 & 0 & 12,956 & 0 & 0.020210 & 0.000099 \\
+none & LogicLM & 336,070 & 0 & 306,432 & 43,217 & 0 & 0.062876 & 0.000308 \\
+none & SymbCoT & 1,392,967 & 15,268 & 1,375,863 & 211,128 & 0 & 0.277883 & 0.001362 \\
+none & SymbCoT + verification & 2,671,013 & 15,268 & 2,653,297 & 234,283 & 0 & 0.449201 & 0.002202 \\
+\midrule
+medium & Direct & 98,148 & 0 & 0 & 41,414 & 30,708 & \textbf{0.030522} & \textbf{0.000150} \\
+medium & CoT & 137,316 & 0 & 0 & 48,828 & 35,519 & 0.038146 & 0.000187 \\
+medium & LogicLM & 333,851 & 37,755 & 268,677 & 188,119 & 141,834 & 0.130764 & 0.000641 \\
+medium & SymbCoT & 1,401,331 & 0 & 1,399,495 & 562,275 & 318,694 & 0.456258 & 0.002237 \\
+medium & SymbCoT + verification & 2,701,442 & 0 & 2,698,994 & 628,449 & 355,745 & 0.651844 & 0.003195 \\
+\bottomrule
+\end{tabular}
+\captionof{table}{\textbf{FOLIO}: \textbf{GPT-6 Luna} token usage and estimated per-method costs in USD (204 examples per effort). Reasoning tokens are included in output. Bold marks the lowest cost within each effort group.}
+\label{tab:6}
+\end{minipage}
+\par
+
+\noindent\begin{minipage}{\linewidth}
+\centering
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{llrrrrrrr}
+\toprule
+Effort & Method & Input & Cache read & Cache write & Output & Reasoning & USD & USD/sample \\
+\midrule
+none & Direct & 414,515 & 0 & 0 & 26,687 & 0 & \textbf{0.054795} & \textbf{0.000091} \\
+none & CoT & 473,915 & 0 & 0 & 31,374 & 0 & 0.063078 & 0.000105 \\
+none & LogicLM & 524,539 & 0 & 0 & 297,239 & 0 & 0.201073 & 0.000335 \\
+none & SymbCoT & 5,734,338 & 16,860 & 5,712,078 & 679,124 & 0 & 1.054280 & 0.001757 \\
+none & SymbCoT + verification & 10,682,352 & 16,860 & 10,658,292 & 749,777 & 0 & 1.708064 & 0.002847 \\
+\midrule
+medium & Direct & 414,515 & 0 & 0 & 76,159 & 49,464 & \textbf{0.079531} & \textbf{0.000133} \\
+medium & CoT & 473,915 & 0 & 0 & 85,676 & 53,145 & 0.090230 & 0.000150 \\
+medium & LogicLM & 523,715 & 0 & 0 & 505,922 & 204,687 & 0.305333 & 0.000509 \\
+medium & SymbCoT & 5,718,731 & 0 & 5,713,331 & 1,342,580 & 636,121 & 1.385996 & 0.002310 \\
+medium & SymbCoT + verification & 10,703,336 & 0 & 10,696,136 & 1,521,567 & 728,880 & 2.098520 & 0.003498 \\
+\bottomrule
+\end{tabular}
+\captionof{table}{\textbf{ProofWriter}: \textbf{GPT-6 Luna} token usage and estimated per-method costs in USD (600 examples per effort). Reasoning tokens are included in output. Bold marks the lowest cost within each effort group.}
+\label{tab:7}
+\end{minipage}\par
+\Cref{tab:6,tab:7} display interesting data about cost-efficiency. Obviously the one-shot method delivered us the most cost-efficient output. However, it is less accurate than most of the other methods. I think we need more models to experiment on because one of the things I would like to show is a Neurosymbolic method performing well with cheaper, smaller reasoning models. I think an interesting experiment would be using open source models since they are getting much stronger and they are free!
 \section{Discussion}
-\subsection{Initial Hypothesis}
-Figure \ref{fig:results} shows us that our initial hypothesis is valid. myLINC uses LINC's pipeline but modifies it to include no k-maj voting. Also, we ran the experiment on only 70 samples of each FOLIO and ProofWriter. The goal of this wasn't to produce something publishable but rather to confirm what the researchers in the related works did on a different pipeline and get proof for our initial hypothesis. This test accurately shows that our inference model (GPT 4.1 mini) outperforms the neural baseline of a comparable reasoning model (GPT 5.4 nano) on both ProofWriter and FOLIO. They are comparable because OpenAI's \href{https://developers.openai.com/api/docs/models/compare}{website} gives us a way to determine that GPT 4.1's intelligence and speed are equal to GPT 5.4 nano's reasoning and speed. We theorize that the reason that GPT 5.4 nano doesn't match with standard or medium in Table \ref{tab:nano_effort} is because LTRAG has an idea of "standard" that involves a degree of CoT reasoning that inflates the results. Also, the graph only tests on 70 FOLIO samples. The next time we run our experiments, we shall redefine the idea of standard and CoT in the LTRAG pipeline to match the standard idea of those two principles. The few-shots on CoT aren't as misleading. However, the "standard" prompt can be misleading. We theorize that this is the reason standard sometimes outperforms CoT in our tables.
-
-Table \ref{tab:results} further proves that we did match LTRAG's pipeline on standard, CoT, and LTRAG because our results match theirs on GPT 3.5 Turbo. There is a small variance, but it is not significant. \citep{hu_ltrag_2025}. This means to me that LTRAG did intend "standard" to be as it exists in their codebase, with some CoT element to it. However, we do not agree with that design as much and might change it for future tests to produce more accurate raw results based on a more common understanding of "standard," and we shall call CoT few-shot CoT or remove few shots entirely. However, for this report and all our results, we adhere to LTRAG's idea of these methods to remain consistent.
-
-\subsection{Inference Models}
-For the sake of this report, we are distinguishing reasoning-based LLMs from classic LLMs by referring to classic LLMs as inference models and reasoning-based LLMs as reasoning models and LRMs. In Table \ref{tab:results} we carry out tests on OpenAI's newer inference models, such as GPT 4.1 mini and GPT 4o mini. As we can see, LTRAG outperforms the other methods on GPT-4o mini and at a small cost compared to the other inference models. However, on a newer GPT-4.1 mini, standard and CoT outperform LTRAG. We theorize a possibility where 4.1 mini could have been trained on FOLIO. Therefore, we must add more datasets to solidify our results. However, as for now, this model is highly competitive and performs rather well on logical reasoning. The distinguishing factor between neurosymbolic methods and neural methods is that neurosymbolic methods are backed by sound theorem provers. Therefore, we are able to achieve faithful accuracy scores. To test the faithfulness of neural models and methods, we carried out the same experiment for reasoning models across varying reasoning efforts in Tables \ref{tab:nano_effort} and \ref{tab:mini_effort}.
-
-\subsection{Reasoning Models}
-The reasoning models we tested seem to offer less faithful results and are inefficient (costly). The lack of faithfulness comes from the lack of consistency we can see across GPT 5.4 mini in Table \ref{tab:nano_effort} and GPT 5.4 Nano in Table \ref{tab:mini_effort}. Nano seems to outperform mini on almost every mode. However, diving deeper into the results, we can see that mini tends to pick "uncertain" much more frequently than nano. We are not sure how to quantify this measurement yet. However, we will come up with a more solid measurement within our next report. For now, just by analyzing their responses, we were able to detect that mini was being more defensive than nano. Therefore, mini was more conservative of the answers it chose. 
-
-Our analysis based on their choices doesn't tell us that mini is a worse model than nano. Rather, mini is more faithful. Unironically, this dilemma is what neurosymbolic researchers resolved years ago. While LTRAG doesn't perform the best, it is most faithful because it uses sound theorem provers for reasoning. The only difference is neurosymbolic methods are able to get consistent faithful results at a fraction of the cost of a reasoning model. This is the reason we highlight GPT-4o mini achieving 71.98\% accuracy at \$0.15 from Table \ref{tab:results}, while GPT 5.4 mini achieves 65.93\% accuracy at \$0.81 in Table \ref{tab:mini_effort}. We highlight this example not to show that neural methods are inherently worse. Rather, to show that they can be less faithful and less efficient than neurosymbolic methods. 
-
-
-% notes for next time:
-% talk about how mini picks unknown more than nano to be more faithful and guarantees an answer and how ironically that is a concept that NeSy researchers have talked about for a long time to combt hallucinations.
-
-% limitation: I need a formula to quantify faithfullness and robustness in the sense by seeing how many times the models pick uncertain vs when nesy methods confidently answer.
-
-% conclusion neurosymbolic methods are more robust and carry true faithful reasoning at a fraction of the cost for more consistent results rather than taking a change with an incosistent neural model
+These results seem to point in one direction. That is that neurosymbolic methods in LLMs are still valuable in the age of LRMs. I think an interesting next step would be to evaluate how and why they are more valuable. An interesting result I would love to see is if an open source model can perform just as well as GPT-6 Luna. I think empowering open source LRMs with symbolic methods might display extremely interesting results. Furthermore, I would potentially love to experiment with my own Neurosymbolic method building off of LogicLM's original paper that optimizes for LRMs. This would be interesting because I could use various aspects of many papers.
+Seeing LogicLM perform this well in the age of LRMs is exciting because it allows me to continue my research and see how I can pair them together optimally to deliver unique results or report more testing. We already have some good information that symbolic methods improve reasoning models with a "none" reasoning effort drastically. I think that is an interesting observation because there are ways we can optimize reasoning to match neurosymbolic AI rather than a general reasoning notch that performs extra CoT and RL.
 \section{Conclusion}
-Neurosymbolic methods tend to be more consistent and more efficient at solving the FOLIO logic benchmark than neural methods. Neurosymbolic methods are highly effective and consistent and tend to perform well even on smaller models.
 
-Our conclusion doesn't mean we should completely ditch neural methods. After all, neural methods allow for proper reasoning over premises to construct structured FOL representations that a symbolic solver can solve. LLMs are largely powerful. Neurosymbolic methods suggest a different way to use them. A way that is more effective using intricate neurosymbolic pipelines.
+The conclusion here is that neurosymbolic methods are still viable in the age of LRMs. In fact, they still are able to outperform them. This is interesting for us. In my first report, I found that LRMs just outperformed my recreation of LTRAG and it made me lose hope in this project and my initial hypotheses. However, it feels like some hope has been restored because quite frankly, they offered an interesting boost.
 
-Reasoning models can even be a great tool for semantic parsing. Ironically reasoning models might be the reason neurosymbolic methods get adopted more. This is because reasoning models tend to be great at tool use. A great model should be able to interact with a theorem prover and produce sound results like never before. We believe in the strength of reasoning models alongside neurosymbolic methods. However, before then, research like this report is necessary to highlight the benefit of neurosymbolic methods. 
+One of my mistakes this quarter was clinging too long to LTRAG. I needed to read more papers. This area develops so quickly. Non-staple papers like LTRAG and others go out of style quickly. Only staple papers last a while. I need to research new staple papers, especially after this year's conferences. There is much more to learn in this area and I can say without a doubt that many more neurosymbolic papers will flood conferences using advanced LRMs. I think this project allows us to stay ahead by working with neural reasoning to potentially advance symbolic translation. This can be extremely beneficial in this study moving forward, especially when LRMs come with better reasoning for logic tasks and are used to symbolic notation. We need to find a path forward to NSRMs.
 
-Future work might include developing tool calling agents that can effectively use popular neurosymbolic methods such as the ones discussed in this paper. We strongly believe in a future where NSRMs (Neuro-Symbolic Reasoning Models) exist. A model that chooses faithful symbolic reasoning by  tool-calling neurosymbolic pipelines such as LTRAG.
 
 \section*{Limitations}
-We need consistent tests in order to better defend our hypothesis. Based on our current results, we are seeing patterns that show neurosymbolic methods tend to be more faithful and efficient than neural methods. However, our data is limited so far. In order to better generalize, we have to introduce more neurosymbolic methods to our framework and add more datasets. We are currently working on adding the AR-LSAT benchmark next to our results.
-
-Another limitation is that we have yet to quantify faithfulness in a measurable way. As of now, faithfulness is backed largely by observing that neurosymbolic methods tend to have  a higher true positive rate and a true negative rate than neural methods. Also, the larger GPT 5.4 tends to be more defensive, similar to neurosymbolic methods, and thus more faithful. However, we have yet to come up with a way to quantify that as well. Both of these limitations are things we shall address in our next report to better defend our hypothesis. 
-
-
+The primary limitation here is that the models that LogicLM and SymbCoT used to evaluate their data on were discontinued. OpenAI moves quickly, and the frontier models get better by the day. This keeps it difficult to be able to recreate experiments. However, being super careful with their code and documenting necessary changes like we do in this report is extremely important.
 
 \section*{Acknowledgments}
-We acknowledge the support of the AIEA Lab led by Dr. Leilani Gilpin and the University of California, Santa Cruz, for providing the funding and resources to make this report possible. 
+\subsection{AIEA Lab and UC Santa Cruz}
+We acknowledge the support of the AIEA Lab led by Dr. Leilani Gilpin and the University of California, Santa Cruz, for providing the funding and resources to make this report possible.
+\subsection{Generative AI}
+The author used Codex for code generation and assistance throughout this process. Furthermore, the author used Codex to generate the tables, graphs, and their descriptions in this paper. The author also used Codex for grammar and spell checking on this paper. The author assumes full responsibility for the use of AI used in developing and writing this paper.
 
 \nocite{olausson_linc_2023,hu_ltrag_2025,pan_logic-lm_2023,tafjord_proofwriter_2021,de_moura_z3_2008,xu_faithful_2024,zhong_ar-lsat_2021,jegham_how_2025,xu_towards_nodate, han_folio_2024, wei_chain--thought_2023, mcginness_large_2025}
 
 \bibliography{custom}
 
 \appendix
+\section{Confusion matrices}
+\noindent\begin{minipage}{\linewidth}
+\centering
+\includegraphics[width=\textwidth]{assets/confusion_folio.pdf}
+\captionof{figure}{\textbf{GPT-6 Luna} confusion matrices for \textbf{FOLIO} (n=204 per method and effort), using the combined results. Rows are gold labels and columns are predictions, ordered True, False, Unknown. Cell values are raw counts. Color intensity is scaled independently within each matrix. Unanswered predictions are excluded from matrices but still reduce accuracy and recall; the current results have none.}
+\label{fig:4}
+\end{minipage}\par
+
+\noindent\begin{minipage}{\linewidth}
+\centering
+\includegraphics[width=\textwidth]{assets/confusion_proofwriter.pdf}
+\captionof{figure}{\textbf{GPT-6 Luna} confusion matrices for \textbf{ProofWriter} (n=600 per method and effort), using the combined results. Rows are gold labels and columns are predictions, ordered True, False, Unknown. Cell values are raw counts. Color intensity is scaled independently within each matrix. Unanswered predictions are excluded from matrices but still reduce accuracy and recall; the current results have none.}
+\label{fig:5}
+\end{minipage}\par
+
 
 \end{document}
